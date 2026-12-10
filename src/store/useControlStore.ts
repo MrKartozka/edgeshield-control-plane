@@ -1,7 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
-import type { Locale, NavTab, Timeframe } from '@/lib/i18n';
+import type { Locale, NavTab } from '@/lib/i18n';
 import type { RuleAction, WafRule } from '@/lib/mock-engine';
 import type { AgentStatusSnapshot, AuditEntry, LiveTelemetryPayload, TrafficScenario } from '@/lib/agents';
 import type { SessionUser } from '@/lib/auth';
@@ -19,7 +19,6 @@ interface ControlPlaneState {
   locale: Locale;
   user: SessionUser | null;
   activeTab: NavTab;
-  timeframe: Timeframe;
   underAttack: boolean;
   scenario: TrafficScenario;
   autopilot: boolean;
@@ -47,7 +46,6 @@ interface ControlPlaneState {
   setSseConnected: (ok: boolean) => void;
   setLocale: (locale: Locale) => void;
   setActiveTab: (tab: NavTab) => void;
-  setTimeframe: (tf: Timeframe) => void;
   setRuleDrawerOpen: (open: boolean) => void;
   setSelectedLogId: (id: string | null) => void;
   clearNotice: () => void;
@@ -75,7 +73,6 @@ export const useControlStore = create<ControlPlaneState>((set, get) => ({
   locale: 'ru',
   user: null,
   activeTab: 'overview',
-  timeframe: '1h',
   underAttack: false,
   scenario: 'normal',
   autopilot: false,
@@ -114,7 +111,6 @@ export const useControlStore = create<ControlPlaneState>((set, get) => ({
   setSseConnected: sseConnected => set({ sseConnected }),
   setLocale: locale => set({ locale }),
   setActiveTab: activeTab => set({ activeTab, selectedLogId: null }),
-  setTimeframe: timeframe => set({ timeframe }),
   setRuleDrawerOpen: ruleDrawerOpen => set({ ruleDrawerOpen }),
   setSelectedLogId: selectedLogId => set({ selectedLogId }),
   clearNotice: () => set({ apiNotice: null }),

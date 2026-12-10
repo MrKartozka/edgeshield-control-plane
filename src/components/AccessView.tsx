@@ -1,12 +1,21 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { ShieldCheck, Eye, LogOut, KeyRound } from 'lucide-react';
 import { COPY } from '@/lib/i18n';
 import { useControlStore } from '@/store/useControlStore';
 
 export function AccessView() {
-  const { locale, user, audit, login, logout } = useControlStore();
+  const { locale, user, audit, login, logout } = useControlStore(
+    useShallow(s => ({
+      locale: s.locale,
+      user: s.user,
+      audit: s.audit,
+      login: s.login,
+      logout: s.logout,
+    })),
+  );
   const t = COPY[locale];
 
   const [email, setEmail] = useState('admin@edgeshield.local');

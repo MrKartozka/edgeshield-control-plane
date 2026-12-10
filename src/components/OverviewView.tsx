@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Activity, ShieldAlert, Gauge, SlidersHorizontal, Bot, Radio, Cpu, ShieldCheck, HelpCircle } from 'lucide-react';
 import { COPY } from '@/lib/i18n';
 import type { LiveTelemetryPayload, TrafficScenario } from '@/lib/agents';
 import { useControlStore } from '@/store/useControlStore';
+import { TrafficChart } from './TrafficChart';
 
 export function OverviewView({ initialTelemetry }: { initialTelemetry: LiveTelemetryPayload }) {
   const {
@@ -20,42 +22,29 @@ export function OverviewView({ initialTelemetry }: { initialTelemetry: LiveTelem
     setScenario,
     toggleAutopilot,
     runResponder,
-  } = useControlStore();
+  } = useControlStore(
+    useShallow(s => ({
+      locale: s.locale,
+      user: s.user,
+      liveTelemetry: s.liveTelemetry,
+      underAttack: s.underAttack,
+      scenario: s.scenario,
+      autopilot: s.autopilot,
+      sseConnected: s.sseConnected,
+      agents: s.agents,
+      rules: s.rules,
+      setScenario: s.setScenario,
+      toggleAutopilot: s.toggleAutopilot,
+      runResponder: s.runResponder,
+    })),
+  );
 
-  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
 
   const t = COPY[locale];
   const isAdmin = user?.role === 'admin';
   const snap = liveTelemetry ?? initialTelemetry;
   const activeRulesCount = rules.filter(r => r.enabled).length;
-
-  const w = 720;
-  const h = 248;
-  const padL = 52;
-  const padR = 16;
-  const padT = 18;
-  const padB = 30;
-  const plotW = w - padL - padR;
-  const plotH = h - padT - padB;
-  const maxVal = Math.max(240, ...snap.series.map(p => Math.max(p.legitRps, p.mitigatedRps)));
-  const niceMax = Math.ceil(maxVal / 120) * 120;
-  const stepX = plotW / Math.max(1, snap.series.length - 1);
-
-  const coords = snap.series.map((p, i) => {
-    const x = padL + i * stepX;
-    const yLegit = padT + plotH - (p.legitRps / niceMax) * plotH;
-    const yMit = padT + plotH - (p.mitigatedRps / niceMax) * plotH;
-    return { x, yLegit, yMit, point: p };
-  });
-
-  const legitPts = coords.map(c => `${c.x.toFixed(1)},${c.yLegit.toFixed(1)}`);
-  const mitigatedPts = coords.map(c => `${c.x.toFixed(1)},${c.yMit.toFixed(1)}`);
-  const legitArea = `M ${padL},${padT + plotH} L ${legitPts.join(' L ')} L ${w - padR},${padT + plotH} Z`;
-  const mitigatedArea = `M ${padL},${padT + plotH} L ${mitigatedPts.join(' L ')} L ${w - padR},${padT + plotH} Z`;
-
-  const hovered = hoverIdx !== null && coords[hoverIdx] ? coords[hoverIdx] : null;
-  const midIdx = Math.floor(coords.length / 2);
 
   const scenarios: { id: TrafficScenario; label: string }[] = [
     { id: 'normal', label: locale === 'ru' ? 'Нормальный трафик' : 'Normal' },
@@ -256,133 +245,15 @@ export function OverviewView({ initialTelemetry }: { initialTelemetry: LiveTelem
         </div>
       </div>
 
-      {/* Интерактивный график с осями и тултипом + векторы атак и регионы */}
+      {/* Интерактивный график (изолированный memo-компонент, ховер не дёргает KPI/агентов) */}
       <div className="overview-grid">
-        <section className="card">
-          <div className="card-head">
-            <div>
-              <h2 className="card-title">{t.trafficTitle}</h2>
-              <p className="card-sub">
-                {hovered
-                  ? `${hovered.point.label} · ${t.legendLegit}: ${hovered.point.legitRps} rps · ${t.legendMitigated}: ${hovered.point.mitigatedRps} rps · P95: ${hovered.point.p95Ms} ms`
-                  : locale === 'ru'
-                    ? 'Наведите на график, чтобы увидеть точные значения по времени'
-                    : 'Hover over the chart to inspect exact values per time bucket'}
-              </p>
-            </div>
-            <div className="legend">
-              <span className="legend-item">
-                <span className="legend-dot" style={{ background: 'var(--aqua)' }} />
-                {t.legendLegit}
-              </span>
-              <span className="legend-item">
-                <span className="legend-dot" style={{ background: 'var(--danger)' }} />
-                {t.legendMitigated}
-              </span>
-            </div>
-          </div>
-
-          <div className="chart-wrap">
-            <svg
-              viewBox={`0 0 ${w} ${h}`}
-              className="chart-svg"
-              role="img"
-              aria-label={t.trafficTitle}
-              onMouseLeave={() => setHoverIdx(null)}
-            >
-              <defs>
-                <linearGradient id="legitGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#7ed4e6" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#7ed4e6" stopOpacity="0.01" />
-                </linearGradient>
-                <linearGradient id="mitGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#f47c8a" stopOpacity="0.34" />
-                  <stop offset="100%" stopColor="#f47c8a" stopOpacity="0.02" />
-                </linearGradient>
-              </defs>
-
-              {[0, 0.5, 1].map(r => {
-                const y = padT + (1 - r) * plotH;
-                const val = Math.round(niceMax * r);
-                return (
-                  <g key={r}>
-                    <line
-                      x1={padL}
-                      x2={w - padR}
-                      y1={y}
-                      y2={y}
-                      stroke="rgba(133, 206, 209, 0.1)"
-                      strokeDasharray={r === 0 ? undefined : '3 4'}
-                    />
-                    <text
-                      x={padL - 8}
-                      y={y + 4}
-                      textAnchor="end"
-                      fill="#66808a"
-                      fontSize="10.5"
-                      fontFamily="var(--font-mono), monospace"
-                    >
-                      {val}
-                    </text>
-                  </g>
-                );
-              })}
-
-              <path d={legitArea} fill="url(#legitGrad)" />
-              <polyline fill="none" stroke="#7ed4e6" strokeWidth="2.2" points={legitPts.join(' ')} />
-
-              <path d={mitigatedArea} fill="url(#mitGrad)" />
-              <polyline fill="none" stroke="#f47c8a" strokeWidth="2.2" points={mitigatedPts.join(' ')} />
-
-              {/* Метки времени по оси X */}
-              {[0, midIdx, coords.length - 1]
-                .filter((idx, i, arr) => coords[idx] && arr.indexOf(idx) === i)
-                .map(idx => (
-                  <text
-                    key={idx}
-                    x={coords[idx].x}
-                    y={h - 8}
-                    textAnchor={idx === 0 ? 'start' : idx === coords.length - 1 ? 'end' : 'middle'}
-                    fill="#66808a"
-                    fontSize="10.5"
-                    fontFamily="var(--font-mono), monospace"
-                  >
-                    {coords[idx].point.label}
-                  </text>
-                ))}
-
-              {/* Интерактивная линия наведения и точки */}
-              {hovered && (
-                <g>
-                  <line
-                    x1={hovered.x}
-                    x2={hovered.x}
-                    y1={padT}
-                    y2={padT + plotH}
-                    stroke="rgba(126, 212, 230, 0.45)"
-                    strokeDasharray="3 3"
-                  />
-                  <circle cx={hovered.x} cy={hovered.yLegit} r="4.5" fill="#7ed4e6" stroke="#070c10" strokeWidth="1.5" />
-                  <circle cx={hovered.x} cy={hovered.yMit} r="4.5" fill="#f47c8a" stroke="#070c10" strokeWidth="1.5" />
-                </g>
-              )}
-
-              {/* Невидимые зоны наведения по каждой точке */}
-              {coords.map((c, i) => (
-                <rect
-                  key={i}
-                  x={c.x - stepX / 2}
-                  y={padT}
-                  width={Math.max(12, stepX)}
-                  height={plotH}
-                  fill="transparent"
-                  style={{ cursor: 'crosshair' }}
-                  onMouseEnter={() => setHoverIdx(i)}
-                />
-              ))}
-            </svg>
-          </div>
-        </section>
+        <TrafficChart
+          series={snap.series}
+          locale={locale}
+          title={t.trafficTitle}
+          legendLegit={t.legendLegit}
+          legendMitigated={t.legendMitigated}
+        />
 
         <div className="stack-col">
           <section className="card">

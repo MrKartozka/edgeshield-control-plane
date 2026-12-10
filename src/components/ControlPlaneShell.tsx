@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   Activity,
   Shield,
@@ -39,7 +40,7 @@ export function ControlPlaneShell({
     activeTab,
     underAttack,
     sseConnected,
-    liveTelemetry,
+    totalLogsInDb,
     apiNotice,
     hydrate,
     applyStreamTick,
@@ -48,7 +49,24 @@ export function ControlPlaneShell({
     setActiveTab,
     toggleUnderAttack,
     clearNotice,
-  } = useControlStore();
+  } = useControlStore(
+    useShallow(s => ({
+      locale: s.locale,
+      user: s.user,
+      activeTab: s.activeTab,
+      underAttack: s.underAttack,
+      sseConnected: s.sseConnected,
+      totalLogsInDb: s.liveTelemetry?.totalLogsInDb,
+      apiNotice: s.apiNotice,
+      hydrate: s.hydrate,
+      applyStreamTick: s.applyStreamTick,
+      setSseConnected: s.setSseConnected,
+      setLocale: s.setLocale,
+      setActiveTab: s.setActiveTab,
+      toggleUnderAttack: s.toggleUnderAttack,
+      clearNotice: s.clearNotice,
+    })),
+  );
 
   const hydratedRef = useRef(false);
   useEffect(() => {
@@ -83,7 +101,7 @@ export function ControlPlaneShell({
 
   const t = COPY[locale];
   const isAdmin = user?.role === 'admin';
-  const dbRows = (liveTelemetry ?? initialTelemetry).totalLogsInDb;
+  const dbRows = totalLogsInDb ?? initialTelemetry.totalLogsInDb;
 
   const navItems: { id: NavTab; label: string; icon: typeof Activity }[] = [
     { id: 'overview', label: t.navOverview, icon: Activity },

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useShallow } from 'zustand/react/shallow';
 import {
   createColumnHelper,
   flexRender,
@@ -28,7 +29,13 @@ interface LogsResponse {
 const colHelper = createColumnHelper<LiveLogItem>();
 
 export function LogsView() {
-  const { locale, selectedLogId, setSelectedLogId } = useControlStore();
+  const { locale, selectedLogId, setSelectedLogId } = useControlStore(
+    useShallow(s => ({
+      locale: s.locale,
+      selectedLogId: s.selectedLogId,
+      setSelectedLogId: s.setSelectedLogId,
+    })),
+  );
   const t = COPY[locale];
 
   const [q, setQ] = useState('');

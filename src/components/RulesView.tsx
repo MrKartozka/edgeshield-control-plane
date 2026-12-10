@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Plus, Trash2, X, Lock } from 'lucide-react';
 import { COPY } from '@/lib/i18n';
 import type { RuleAction } from '@/lib/mock-engine';
@@ -16,7 +17,18 @@ export function RulesView() {
     addRule,
     deleteRule,
     setRuleDrawerOpen,
-  } = useControlStore();
+  } = useControlStore(
+    useShallow(s => ({
+      locale: s.locale,
+      user: s.user,
+      rules: s.rules,
+      ruleDrawerOpen: s.ruleDrawerOpen,
+      toggleRule: s.toggleRule,
+      addRule: s.addRule,
+      deleteRule: s.deleteRule,
+      setRuleDrawerOpen: s.setRuleDrawerOpen,
+    })),
+  );
   const t = COPY[locale];
   const isAdmin = user?.role === 'admin';
 

@@ -217,12 +217,12 @@ export function getAllTrafficLogs(): TrafficLogEvent[] {
   for (let i = 0; i < 1500; i++) {
     const seed = (i * 2654435761) >>> 0;
     const action = ACTIONS[seed % ACTIONS.length];
-    const path = PATHS[(seed >> 3) % PATHS.length];
-    const method = METHODS[(seed >> 6) % METHODS.length];
-    const country = COUNTRIES[(seed >> 9) % COUNTRIES.length];
-    const protocol = PROTOS[(seed >> 12) % PROTOS.length];
-    const asn = ASNS[(seed >> 15) % ASNS.length];
-    const userAgent = UAS[(seed >> 18) % UAS.length];
+    const path = PATHS[(seed >>> 3) % PATHS.length];
+    const method = METHODS[(seed >>> 6) % METHODS.length];
+    const country = COUNTRIES[(seed >>> 9) % COUNTRIES.length];
+    const protocol = PROTOS[(seed >>> 12) % PROTOS.length];
+    const asn = ASNS[(seed >>> 15) % ASNS.length];
+    const userAgent = UAS[(seed >>> 18) % UAS.length];
     const status = action === 'block' ? 403 : action === 'rate_limit' ? 429 : action === 'challenge' ? 401 : 200;
     const ruleName =
       action === 'block'
@@ -234,7 +234,7 @@ export function getAllTrafficLogs(): TrafficLogEvent[] {
             : 'Default Edge Pass';
     const d = new Date(baseTs - i * 2400);
     const ts = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}:${String(d.getUTCSeconds()).padStart(2, '0')}`;
-    const ip = `${(seed % 210) + 12}.${((seed >> 8) % 250) + 1}.${((seed >> 16) % 250) + 1}.${((seed >> 24) % 250) + 1}`;
+    const ip = `${(seed % 210) + 12}.${((seed >>> 8) % 250) + 1}.${((seed >>> 16) % 250) + 1}.${((seed >>> 24) % 250) + 1}`;
 
     list.push({
       id: `req-${String(1500 - i).padStart(4, '0')}`,
@@ -248,7 +248,7 @@ export function getAllTrafficLogs(): TrafficLogEvent[] {
       status,
       action,
       ruleName,
-      latencyMs: Number((4.2 + ((seed >> 4) % 340) / 10).toFixed(1)),
+      latencyMs: Number((4.2 + ((seed >>> 4) % 340) / 10).toFixed(1)),
       userAgent,
     });
   }

@@ -49,6 +49,8 @@ describe('EdgeShield full-stack engine (SQLite + scrypt + WAF + Agents)', () => 
     });
     expect(expr).toBe('http.path starts_with "/api/auth" && http.method == "POST" && ip.geo.country == "DE" && rate(10s) > 30');
     expect(buildTelemetry('1h', true).series).toHaveLength(24);
-    expect(getAllTrafficLogs()).toHaveLength(1500);
+    const allLogs = getAllTrafficLogs();
+    expect(allLogs).toHaveLength(1500);
+    expect(allLogs.every(l => l.ip && l.asn && l.country && l.path && l.method && l.protocol && l.userAgent)).toBe(true);
   });
 });
